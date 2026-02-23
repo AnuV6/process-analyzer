@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Software Hardening Process Analyzer - Analyze running Windows processes for threats">
+  <title>Process Hardening Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#DFD0B8" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        <h1>Process Hardening Analyzer</h1>
+      </div>
+      <span class="header-subtitle">Software Security Assessment</span>
+    </div>
+    <div class="header-right">
+      <button class="btn btn-outline" id="btnRefresh">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        Scan
+      </button>
+      <button class="btn btn-primary" id="btnExport">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export CSV
+      </button>
+    </div>
+  </header>
+
+  <!-- Stats Bar -->
+  <section class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-value" id="statTotal">--</div>
+      <div class="stat-label">Total Processes</div>
+    </div>
+    <div class="stat-card stat-safe">
+      <div class="stat-value" id="statSafe">--</div>
+      <div class="stat-label">Safe</div>
+    </div>
+    <div class="stat-card stat-suspicious">
+      <div class="stat-value" id="statSuspicious">--</div>
+      <div class="stat-label">Suspicious</div>
+    </div>
+    <div class="stat-card stat-malicious">
+      <div class="stat-value" id="statMalicious">--</div>
+      <div class="stat-label">Malicious</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-card stat-native">
+      <div class="stat-value" id="statNative">--</div>
+      <div class="stat-label">Native Windows</div>
+    </div>
+    <div class="stat-card stat-ms">
+      <div class="stat-value" id="statMs">--</div>
+      <div class="stat-label">Microsoft</div>
+    </div>
+    <div class="stat-card stat-third">
+      <div class="stat-value" id="statThird">--</div>
+      <div class="stat-label">Third-party</div>
+    </div>
+    <div class="stat-card stat-unknown">
+      <div class="stat-value" id="statUnknown">--</div>
+      <div class="stat-label">Unknown</div>
+    </div>
+  </section>
+
+  <!-- Toolbar -->
+  <section class="toolbar">
+    <div class="toolbar-left">
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948979" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="Search by name, PID, or path...">
+      </div>
+    </div>
+    <div class="toolbar-right">
+      <div class="filter-group">
+        <span class="filter-label">Threat:</span>
+        <button class="filter-chip active" data-filter="threat" data-value="all">All</button>
+        <button class="filter-chip" data-filter="threat" data-value="Safe">Safe</button>
+        <button class="filter-chip" data-filter="threat" data-value="Suspicious">Suspicious</button>
+        <button class="filter-chip" data-filter="threat" data-value="Malicious">Malicious</button>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Category:</span>
+        <button class="filter-chip active" data-filter="category" data-value="all">All</button>
+        <button class="filter-chip" data-filter="category" data-value="Native Windows">Native</button>
+        <button class="filter-chip" data-filter="category" data-value="Microsoft">MS</button>
+        <button class="filter-chip" data-filter="category" data-value="Third-party">3rd Party</button>
+        <button class="filter-chip" data-filter="category" data-value="Unknown">Unknown</button>
+      </div>
+      <div class="view-toggle">
+        <button class="view-btn active" id="btnTableView" title="Table View">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <button class="view-btn" id="btnTreeView" title="Tree View">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v12"/><path d="M18 9a3 3 0 100-6 3 3 0 000 6z"/><path d="M6 21a3 3 0 100-6 3 3 0 000 6z"/><path d="M15 6a9 9 0 00-9 9"/><path d="M18 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M15 12H6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Table View -->
+    <div class="table-container" id="tableView">
+      <table class="process-table">
+        <thead>
+          <tr>
+            <th class="th-sortable" data-sort="name">Name <span class="sort-icon"></span></th>
+            <th class="th-sortable" data-sort="pid">PID <span class="sort-icon"></span></th>
+            <th class="th-sortable" data-sort="publisher">Publisher <span class="sort-icon"></span></th>
+            <th class="th-sortable" data-sort="category">Category <span class="sort-icon"></span></th>
+            <th class="th-sortable" data-sort="threatLevel">Threat <span class="sort-icon"></span></th>
+            <th class="th-sortable" data-sort="threatScore">Score <span class="sort-icon"></span></th>
+            <th class="th-sortable" data-sort="memoryMB">Memory <span class="sort-icon"></span></th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="processTableBody">
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Tree View -->
+    <div class="tree-container hidden" id="treeView">
+      <div class="tree-content" id="treeContent"></div>
+    </div>
+
+    <!-- Detail Sidebar -->
+    <aside class="detail-sidebar hidden" id="detailSidebar">
+      <div class="sidebar-header">
+        <h3 id="detailName">Process Details</h3>
+        <button class="btn-close" id="btnCloseSidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="sidebar-body" id="detailBody"></div>
+    </aside>
+  </main>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">
+      <div class="spinner-ring"></div>
+      <p>Scanning processes...</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
